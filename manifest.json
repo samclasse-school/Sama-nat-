@@ -1,11 +1,13 @@
 {
-  "id": "/Sama-nat-/",
-  "name": "Ma tontine",
-  "short_name": "Tontine",
+  "id": "./",
+  "name": "Sama natë",
+  "short_name": "Sama natë",
+  "description": "Sama natë : gestion de tontine, cotisations, présences, tirage au sort",
   "lang": "fr",
-  "start_url": "/Sama-nat-/index.html",
-  "scope": "/Sama-nat-/",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#f6f7f3",
   "theme_color": "#0f5c5a",
   "icons": [
