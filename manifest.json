@@ -1,9 +1,10 @@
 {
+  "id": "/Sama-nat-/",
   "name": "Ma tontine",
   "short_name": "Tontine",
   "lang": "fr",
-  "start_url": "./index.html",
-  "scope": "./",
+  "start_url": "/Sama-nat-/index.html",
+  "scope": "/Sama-nat-/",
   "display": "standalone",
   "background_color": "#f6f7f3",
   "theme_color": "#0f5c5a",
