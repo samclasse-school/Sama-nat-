@@ -53,6 +53,16 @@ label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
 .switch{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
 .note{font-size:13px;color:var(--mute)}
 .pos{color:var(--ok)}.neg{color:var(--bad)}
+.loader{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:70px;text-align:center}
+.loader .paume{position:relative;width:200px;height:150px;margin:0 auto}
+.loader .main{position:absolute;left:20px;bottom:0;width:160px;height:58px;background:#e3b48c;border-radius:12px 12px 90px 90px/12px 12px 50px 50px;box-shadow:inset 0 -6px 0 #cf9a6e;z-index:2}
+.loader .piece{position:absolute;left:83px;top:-10px;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#f2b134 45%,#b57d10);border:2px solid #b57d10;box-shadow:inset 0 -3px 0 #8a5c0a;opacity:0;animation:tombe 2.4s ease-in infinite;z-index:1}
+.loader .piece:nth-child(2){animation-delay:.8s}
+.loader .piece:nth-child(3){animation-delay:1.6s}
+@keyframes tombe{0%{opacity:0;transform:translateY(0)}10%{opacity:1}55%{opacity:1;transform:translateY(96px)}70%,100%{opacity:0;transform:translateY(96px)}}
+@media (prefers-reduced-motion:reduce){.loader .piece{animation-duration:4s}}
+.loader.sortie{animation:fondu .5s ease forwards}
+@keyframes fondu{to{opacity:0;transform:scale(.96)}}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
 nav button{flex:1;max-width:120px;background:transparent;color:var(--mute);padding:10px 4px;font-size:14px}
 nav button[aria-current="true"]{color:var(--teal);box-shadow:inset 0 -3px 0 var(--gold);border-radius:0}
@@ -65,6 +75,10 @@ nav button[aria-current="true"]{color:var(--teal);box-shadow:inset 0 -3px 0 var(
 <meta name="apple-mobile-web-app-title" content="Sama natë">
 </head>
 <body>
+<div id="acces" style="position:fixed;right:8px;bottom:76px;z-index:20;display:flex;flex-direction:column;gap:8px">
+  <button id="bvoix" class="ghost" onclick="toggleVoix()" aria-label="Activer la lecture vocale" style="background:var(--card);font-size:22px;padding:8px 12px">🔇</button>
+  <button class="ghost" onclick="grandTexte()" aria-label="Agrandir le texte" style="background:var(--card);font-size:18px;padding:8px 12px">A+</button>
+</div>
 <main id="app"></main>
 <nav id="nav"></nav>
 
@@ -94,6 +108,34 @@ var tab="home", D={}, sel=null, drawing=false, drawShow="", confirmDraw=false, p
 var showCreate=false, showJoin=false, scanning=false, scanStream=null;
 var unsubAuth=[], unsubGroup=[];
 
+/* ---------- Accessibilité ---------- */
+var voix=false, taille=16;
+function parle(t){
+  if(!voix||!window.speechSynthesis||!t)return;
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(String(t).replace(/\s+/g," ").trim());
+  u.lang="fr-FR";u.rate=0.9;
+  speechSynthesis.speak(u);
+}
+function toggleVoix(){
+  voix=!voix;
+  var b=document.getElementById("bvoix");
+  if(b)b.textContent=voix?"🔊":"🔇";
+  parle(voix?"Lecture vocale activée. Touchez un bouton pour l’entendre.":"Lecture vocale désactivée.");
+}
+function grandTexte(){
+  taille=taille>=22?16:taille+3;
+  document.body.style.fontSize=taille+"px";
+  parle("Texte "+(taille>16?"agrandi":"normal"));
+}
+/* Lit le texte de tout élément touché, quand la lecture vocale est active */
+document.addEventListener("click",function(e){
+  if(!voix)return;
+  var el=e.target.closest("button,label,h1,h2,.tag,.note,.row,.sub");
+  if(!el)return;
+  parle(el.getAttribute("aria-label")||el.textContent);
+},true);
+
 /* ---------- Outils ---------- */
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function g(i){var e=document.getElementById(i);return e?e.value.trim():""}
@@ -109,7 +151,7 @@ function av(m,c){c=(c||'')+(m.got?' got':'');return m.photo?'<img class="av '+c+
 function big(m,pre){return av(m,'lg')+'<div>'+(pre||'')+esc(m.name)+'</div>'}
 function resize(f,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=200,c=document.createElement('canvas');c.width=c.height=s;var m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,s,s);cb(c.toDataURL('image/jpeg',.7))};im.onerror=function(){cb(null)};im.src=r.result};r.readAsDataURL(f)}
 function randCode(){var s="";for(var i=0;i<6;i++)s+=CARACT[Math.floor(Math.random()*CARACT.length)];return s}
-function alert2(t){var e=document.getElementById("toast");if(e){e.textContent=t;setTimeout(function(){if(e)e.textContent=""},3000)}}
+function alert2(t){var e=document.getElementById("toast");if(e){e.textContent=t;setTimeout(function(){if(e)e.textContent=""},3000)}parle(t)}
 function confirmed(k){if(pend[k]){delete pend[k];return true}pend[k]=1;alert2("Appuie encore une fois pour confirmer.");return false}
 
 /* Rôle de la personne connectée dans le groupe ouvert */
@@ -134,12 +176,29 @@ function save(){
 /* ---------- Connexion ---------- */
 function renderLogin(){
   document.getElementById("nav").innerHTML="";
-  document.getElementById("app").innerHTML='<h1>Connexion</h1><div class="sub">Accès réservé aux membres des tontines</div>'+
-  '<div class="card" style="margin-top:12px"><label for="le">E-mail</label><input id="le" type="email" autocomplete="username">'+
-  '<label for="lp">Mot de passe</label><input id="lp" type="password" autocomplete="current-password">'+
+  document.getElementById("app").innerHTML='<div style="min-height:80vh;display:flex;flex-direction:column;justify-content:center;max-width:420px;margin:0 auto;text-align:center"><div style="font-size:56px">🌿</div><h1>🔑 Connexion</h1><div class="sub">Accès réservé aux membres des tontines</div>'+
+  '<div class="card" style="margin-top:12px"><label for="le">✉️ E-mail</label><input id="le" type="email" autocomplete="username">'+
+  '<label for="lp">🔒 Mot de passe</label><input id="lp" type="password" autocomplete="current-password">'+
+  '<label class="switch" style="margin-top:8px"><input type="checkbox" onchange="togglePwd(this.checked)" style="width:22px;height:22px;accent-color:var(--teal)"> Afficher le mot de passe</label>'+
   '<button class="full" style="margin-top:12px" onclick="login()">Se connecter</button>'+
   '<button class="ghost full" style="margin-top:8px" onclick="signup()">Créer un compte</button>'+
-  '<div id="lerr" class="note" role="status" style="color:var(--bad);margin-top:8px;min-height:18px"></div></div>';
+  '<div id="lerr" class="note" role="status" style="color:var(--bad);margin-top:8px;min-height:18px"></div></div></div>'+credit();
+}
+function loader(){
+  return '<div class="loader" role="status" aria-label="Chargement en cours">'+
+    '<div class="paume" aria-hidden="true"><span class="piece"></span><span class="piece"></span><span class="piece"></span><span class="main"></span></div>'+
+    '<div class="sub">Chargement de la tontine…</div>'+
+    '<button class="ghost" onclick="leaveGroup()">‹ Retour à mes tontines</button>'+
+    '</div>';
+}
+function credit(){
+  return '<div class="note" style="text-align:center;margin:28px 0 8px;line-height:1.6">Application élaborée par <b>Daouda Ndiaye</b><br>'+
+    '<a href="mailto:devemi40@gmail.com" style="color:var(--teal)">devemi40@gmail.com</a> · '+
+    '<a href="tel:+221782313627" style="color:var(--teal)">+221 78 231 36 27</a></div>';
+}
+function togglePwd(visible){
+  var p=document.getElementById("lp");
+  if(p)p.type=visible?"text":"password";
 }
 function login(){
   var e=g("le"),p=document.getElementById("lp").value;
@@ -202,7 +261,7 @@ function groupesView(){
   groupes.forEach(function(tid){
     h+='<div class="card row"><b>'+esc(groupNames[tid]||"Tontine")+'</b><button onclick="openGroup(\''+tid+'\')">Ouvrir</button></div>';
   });
-  h+='<div class="grid2" style="margin-top:8px"><button onclick="showCreate=!showCreate;showJoin=false;render()">Créer une tontine</button><button class="ghost" onclick="showJoin=!showJoin;showCreate=false;render()">Rejoindre</button></div>';
+  h+='<div class="grid2" style="margin-top:8px"><button onclick="showCreate=!showCreate;showJoin=false;render()">➕ Créer une tontine</button><button class="ghost" onclick="showJoin=!showJoin;showCreate=false;render()">🔑 Rejoindre</button></div>';
   if(showCreate)h+=createForm();
   if(showJoin)h+=joinForm();
   return h;
@@ -608,17 +667,24 @@ function render(){
   if(!me){renderLogin();return}
   if(!gid){
     nav.innerHTML="";
-    app.innerHTML='<div id="toast" class="note" role="status" style="min-height:18px;color:var(--bad)"></div>'+groupesView();
+    app.innerHTML='<div id="toast" class="note" role="status" style="min-height:18px;color:var(--bad)"></div>'+groupesView()+credit();
     return;
   }
-  if(!G){app.innerHTML='<div class="sub" style="margin-top:20px">Chargement…</div>';nav.innerHTML="";return}
+  if(!G){app.innerHTML=loader();nav.innerHTML="";return}
+  /* La tontine est prête : les pièces et la main s'effacent, puis la page s'ouvre */
+  var ld=app.querySelector('.loader');
+  if(ld&&!ld.classList.contains('sortie')){
+    ld.classList.add('sortie');
+    setTimeout(render,500);
+    return;
+  }
   var r=role();
   var bar='<div class="top" style="margin-bottom:8px"><button class="ghost" onclick="leaveGroup()">‹ Mes tontines</button><span class="switch">'+
     (r?esc(ROLES[r])+' (modification)':'Consultation seulement')+'</span></div>'+
     '<div id="toast" class="note" role="status" style="min-height:18px;color:var(--bad)"></div>';
   var v={home:home,members:members,session:session,draw:drawTab}[tab]();
-  app.innerHTML=bar+v;
-  nav.innerHTML=[["home","Accueil"],["members","Membres"],["session","Séances"],["draw","Tirage"]].map(function(t){
+  app.innerHTML=bar+v+credit();
+  nav.innerHTML=[["home","🏠 Accueil"],["members","👥 Membres"],["session","📝 Séances"],["draw","🎲 Tirage"]].map(function(t){
     return'<button onclick="go(\''+t[0]+'\')" aria-current="'+(tab===t[0])+'">'+t[1]+'</button>';
   }).join("");
   if(tab==="session")sumSess();
