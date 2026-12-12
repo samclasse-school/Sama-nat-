@@ -6,10 +6,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f6f7f3;--card:#fff;--ink:#17231f;--mute:#5d6b66;--line:#dfe4de;--teal:#0f5c5a;--onteal:#fff;--gold:#f2b134;--ongold:#2b1d00;--bad:#b3261e;--ok:#1d7a46;
+:root{--bg:#f6f7f3;--card:#fff;--ink:#17231f;--mute:#5d6b66;--line:#dfe4de;--teal:#0b6b4a;--onteal:#fff;--gold:#f2b134;--ongold:#2b1d00;--bad:#b3261e;--ok:#1d7a46;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1715;--card:#18241f;--ink:#eef3ef;--mute:#9db0a8;--line:#2a3a34;--teal:#4cc2b8;--onteal:#06201d;--bad:#ff8a80;--ok:#6fd49a;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f1715;--card:#18241f;--ink:#eef3ef;--mute:#9db0a8;--line:#2a3a34;--teal:#4cc2b8;--onteal:#06201d;--bad:#ff8a80;--ok:#6fd49a;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1715;--card:#18241f;--ink:#eef3ef;--mute:#9db0a8;--line:#2a3a34;--teal:#34c58a;--onteal:#04210f;--bad:#ff8a80;--ok:#6fd49a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1715;--card:#18241f;--ink:#eef3ef;--mute:#9db0a8;--line:#2a3a34;--teal:#34c58a;--onteal:#04210f;--bad:#ff8a80;--ok:#6fd49a;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:clamp(17px,4.6vw,20px);line-height:1.5;padding-bottom:84px;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
@@ -68,11 +68,33 @@ label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
 nav button{flex:1;max-width:120px;background:transparent;color:var(--mute);padding:10px 4px;font-size:14px}
 nav button[aria-current="true"]{color:var(--teal);box-shadow:inset 0 -3px 0 var(--gold);border-radius:0}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.brand .lg{font-size:34px}
+.brand div{flex:1;line-height:1.2}
+.brand b{display:block;font-size:22px;font-weight:800;color:var(--teal)}
+.brand div span{font-size:12px;color:var(--mute);font-style:italic}
+.card{border-radius:16px;box-shadow:0 2px 8px rgba(11,107,74,.08)}
+.tcard{display:flex;flex-direction:column;gap:12px}
+.tcard .who{gap:12px}
+.tico{font-size:28px;width:48px;height:48px;border-radius:14px;background:rgba(11,107,74,.12);display:grid;place-items:center;flex:none}
+.tcard b{display:block;font-size:18px}
+button.gold{background:var(--gold);color:var(--ongold)}
+.pot{box-shadow:0 6px 16px rgba(11,107,74,.25)}
+.stats b{color:var(--teal)}
+.stats .ico{font-size:20px;display:block}
+.av.got{box-shadow:0 0 0 4px var(--teal)}
+.tag.got{background:var(--teal);color:var(--onteal)}
+.tag.wait{background:rgba(242,177,52,.25);color:#7a5200}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag.wait{color:#f2b134}}
+nav{box-shadow:0 -2px 10px rgba(0,0,0,.07)}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;padding:6px 4px}
+nav button .ic{font-size:22px;line-height:1.1}
+nav button[aria-current="true"]{color:var(--teal);font-weight:700;box-shadow:inset 0 -3px 0 var(--gold)}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#0f5c5a">
+<meta name="theme-color" content="#0b6b4a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sama natë">
 </head>
@@ -476,14 +498,14 @@ function leaveGroup(){unsubGroupAll();gid=null;G=null;inscrits=[];sel=null;rende
 /* ---------- Liste des tontines ---------- */
 function groupesView(){
   if(!groupesPrets)return '<div class="sub" style="margin-top:40px;text-align:center">Chargement de vos tontines…</div>';
-  var h='<div class="top"><h1>Mes tontines</h1><button class="ghost" onclick="logout()">Se déconnecter</button></div>';
+  var h='<div class="brand"><span class="lg">🌿</span><div><b>Sama natë</b><span>Gérez vos tontines en toute simplicité</span></div><button class="ghost" onclick="logout()">Déconnexion</button></div>';
   h+='<div class="sub">Connectée : '+esc(me.email||"")+'</div>';
-  h+='<div style="margin:8px 0">'+(window.SUB&&window.SUB.isAdmin()?'<button class="ghost" onclick="SUB.admin()">🛠 Administration</button>':'<button class="ghost" onclick="SUB.open()">🔑 Abonnement / code</button>')+'</div>';
+  h+='<h1 style="margin-top:14px">Mes tontines</h1><div style="margin:8px 0">'+(window.SUB&&window.SUB.isAdmin()?'<button class="ghost" onclick="SUB.admin()">🛠 Administration</button>':'<button class="ghost" onclick="SUB.open()">🔑 Abonnement / code</button>')+'</div>';
   if(!groupes.length)h+='<div class="card sub" style="margin-top:12px">Vous n’êtes dans aucune tontine pour l’instant.</div>';
   groupes.forEach(function(tid){
-    h+='<div class="card row"><b>'+esc(groupNames[tid]||"Tontine")+'</b><button onclick="openGroup(\''+tid+'\')">Ouvrir</button></div>';
+    h+='<div class="card tcard"><div class="who"><span class="tico">🤝</span><b>'+esc(groupNames[tid]||"Tontine")+'</b></div><button class="full" onclick="openGroup(\''+tid+'\')">▶ Ouvrir</button></div>';
   });
-  h+='<div class="grid2" style="margin-top:8px"><button onclick="showCreate=!showCreate;showJoin=false;render()">➕ Créer une tontine</button><button class="ghost" onclick="showJoin=!showJoin;showCreate=false;render()">🔑 Rejoindre</button></div>';
+  h+='<div style="margin-top:8px;display:grid;gap:10px"><button class="gold full" onclick="showCreate=!showCreate;showJoin=false;render()">➕ Créer une tontine</button><button class="ghost full" onclick="showJoin=!showJoin;showCreate=false;render()">🔑 Rejoindre avec un code</button></div>';
   if(showCreate)h+=createForm();
   if(showJoin)h+=joinForm();
   return h;
@@ -573,9 +595,9 @@ function stopScan(){
 function home(){
   var n=G.members.length,got=G.members.filter(function(m){return m.got}).length,pct=n?Math.round(got*100/n):0;
   var h='<div class="top"><div><h1>'+esc(G.name)+'</h1><div class="sub">'+n+' membres · '+money(G.amount)+' · '+esc(G.freq)+'</div>'+periodeLigne()+'</div></div>';
-  h+='<div class="pot"><div>Cagnotte du prochain tirage</div><div class="big">'+money(pot())+'</div><div style="margin-top:6px">Cycle '+G.cycle+' · '+got+' sur '+n+' ont reçu</div></div>';
-  h+='<div class="card"><div class="ring">'+G.members.map(function(m){return'<button class="lnk cell" onclick="openM('+m.id+')">'+av(m,m.got?'got':'')+'<span>'+esc(m.name)+'</span></button>'}).join("")+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="note" style="margin-top:6px">🔴 Cercle rouge = a déjà reçu · ⚪ Cercle blanc = n’a pas encore reçu</div></div>';
-  h+='<div class="stats"><div class="card"><span class="sub">Cotisations collectées</span><b>'+money(tot("collected"))+'</b></div><div class="card"><span class="sub">Taxes récoltées</span><b>'+money(tot("tax"))+'</b></div><div class="card"><span class="sub">Déjà versé aux membres</span><b>'+money(G.draws.reduce(function(a,d){return a+d.amount},0))+'</b></div><div class="card"><span class="sub">Séances tenues</span><b>'+G.sessions.length+'</b></div></div>';
+  h+='<div class="pot"><div>💰 Cagnotte du prochain tirage</div><div class="big">'+money(pot())+'</div><div style="margin-top:6px">Cycle '+G.cycle+' · '+got+' sur '+n+' ont reçu</div></div>';
+  h+='<div class="card"><div class="ring">'+G.members.map(function(m){return'<button class="lnk cell" onclick="openM('+m.id+')">'+av(m,m.got?'got':'')+'<span>'+esc(m.name)+'</span></button>'}).join("")+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="note" style="margin-top:6px">🟢 Cercle vert = a déjà reçu · ⚪ Cercle blanc = n’a pas encore reçu</div></div>';
+  h+='<div class="stats"><div class="card"><span class="ico">💳</span><span class="sub">Cotisations collectées</span><b>'+money(tot("collected"))+'</b></div><div class="card"><span class="ico">🏷️</span><span class="sub">Taxes récoltées</span><b>'+money(tot("tax"))+'</b></div><div class="card"><span class="ico">✅</span><span class="sub">Déjà versé aux membres</span><b>'+money(G.draws.reduce(function(a,d){return a+d.amount},0))+'</b></div><div class="card"><span class="ico">📅</span><span class="sub">Séances tenues</span><b>'+G.sessions.length+'</b></div></div>';
   h+='<h2>Le bureau</h2>'+bureauCard();
   if(role()==="president")h+=inviteCard();
   if(role()==="president")h+=resetCard();
@@ -732,7 +754,7 @@ function detail(m){
   });
   var h='<button class="ghost" onclick="sel=null;render()">‹ Retour</button>';
   h+='<div class="card" style="text-align:center;margin-top:12px">'+av(m,'lg'+(m.got?' got':''))+'<h1 style="margin-top:8px">'+esc(m.name)+'</h1>'+
-    '<div style="margin-top:6px">'+(m.got?'<span class="tag got">A reçu '+money(m.got.amount)+' le '+fdate(m.got.date)+'</span>':'<span class="tag">En attente du tirage</span>')+'</div>'+
+    '<div style="margin-top:6px">'+(m.got?'<span class="tag got">A reçu '+money(m.got.amount)+' le '+fdate(m.got.date)+'</span>':'<span class="tag wait">En attente du tirage</span>')+'</div>'+
     (isOff()?'<label class="pbtn" style="margin-top:10px">📷 Changer la photo<input type="file" accept="image/*" onchange="setPhoto('+m.id+',this)"></label>':'')+'</div>';
   h+='<div class="stats"><div class="card"><span class="sub">Somme cotisée</span><b>'+money(pd)+'</b></div><div class="card"><span class="sub">Taxes imposées</span><b class="'+(tx?'neg':'')+'">'+money(tx)+'</b></div><div class="card"><span class="sub">Présences</span><b>'+pr+' / '+n+'</b></div><div class="card"><span class="sub">Absences</span><b>'+ab.length+'</b></div><div class="card"><span class="sub">Retards de paiement</span><b>'+lt+'</b></div><div class="card"><span class="sub">Séances sans cotisation</span><b>'+un+'</b></div></div>';
   h+='<div class="card" style="margin-top:10px"><span class="sub">Jours d’absence</span><div>'+(ab.length?ab.join(', '):'Aucune absence')+'</div></div>';
@@ -932,8 +954,8 @@ function render(){
     '<div id="toast" class="note" role="status" style="min-height:18px;color:var(--bad)"></div>';
   var v={home:home,members:members,session:session,draw:drawTab}[tab]();
   app.innerHTML=bar+v;
-  nav.innerHTML=[["home","🏠 Accueil"],["members","👥 Membres"],["session","📝 Séances"],["draw","🎲 Tirage"]].map(function(t){
-    return'<button onclick="go(\''+t[0]+'\')" aria-current="'+(tab===t[0])+'">'+t[1]+'</button>';
+  nav.innerHTML=[["home","🏠","Accueil"],["members","👥","Membres"],["session","📝","Séances"],["draw","🎲","Tirage"]].map(function(t){
+    return'<button onclick="go(\''+t[0]+'\')" aria-current="'+(tab===t[0])+'"><span class="ic">'+t[1]+'</span><span>'+t[2]+'</span></button>';
   }).join("");
   if(tab==="session")sumSess();
   if(tab==="home")drawQR();
