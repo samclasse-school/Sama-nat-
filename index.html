@@ -108,7 +108,7 @@ var CARACT="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 var me=null, gid=null, G=null, inscrits=[], groupes=[], groupNames={};
 var tab="home", D={}, sel=null, drawing=false, drawShow="", confirmDraw=false, pend={};
 var showCreate=false, showJoin=false, scanning=false, scanStream=null;
-var tropLong=false, autoDone=false;
+var tropLong=false, autoDone=false, groupesPrets=false;
 var unsubAuth=[], unsubGroup=[];
 
 /* ---------- Accessibilité ---------- */
@@ -191,7 +191,6 @@ function loader(){
       '<button class="ghost" onclick="leaveGroup()">‹ Retour à mes tontines</button></div>';
   }
   return '<div class="loader" role="status" aria-label="Chargement en cours">'+
-    '<div class="paume" aria-hidden="true"><span class="piece"></span><span class="piece"></span><span class="piece"></span><span class="main"></span></div>'+
     '<div class="sub">Chargement de la tontine…</div>'+
     '<button class="ghost" onclick="leaveGroup()">‹ Retour à mes tontines</button>'+
     '</div>';
@@ -206,9 +205,20 @@ function togglePwd(visible){
   if(p)p.type=visible?"text":"password";
 }
 function login(){
-  var e=g("le"),p=document.getElementById("lp").value;
-  auth.signInWithEmailAndPassword(e,p).catch(function(){
-    document.getElementById("lerr").textContent="Connexion impossible : vérifiez l’e-mail et le mot de passe.";
+  var e=g("le"),p=document.getElementById("lp").value,err=document.getElementById("lerr");
+  err.style.color="var(--ink)";
+  err.textContent="Connexion en cours…";
+  auth.signInWithEmailAndPassword(e,p).catch(function(x){
+    err.style.color="var(--bad)";
+    var msg={
+      "auth/invalid-email":"L’adresse e-mail n’est pas valide : vérifiez l’écriture (le @, le point, pas d’espace).",
+      "auth/user-not-found":"Cette adresse n’a pas de compte. Vérifiez l’e-mail, ou créez un compte.",
+      "auth/wrong-password":"Le mot de passe est incorrect. L’e-mail est reconnu.",
+      "auth/invalid-credential":"L’e-mail ou le mot de passe est incorrect. Firebase ne précise pas lequel des deux.",
+      "auth/too-many-requests":"Trop de tentatives. Attendez quelques minutes puis réessayez.",
+      "auth/network-request-failed":"Pas de connexion internet. Vérifiez votre réseau."
+    }[x.code]||"Connexion impossible ("+(x.code||"erreur")+").";
+    err.textContent=msg;
   });
 }
 function signup(){
@@ -225,10 +235,11 @@ auth.onAuthStateChanged(function(u){
   me=u;
   unsubAuth.forEach(function(f){f()});unsubAuth=[];
   unsubGroupAll();
-  groupes=[];gid=null;G=null;inscrits=[];autoDone=false;
+  groupes=[];gid=null;G=null;inscrits=[];autoDone=false;groupesPrets=false;
   if(!u){renderLogin();return}
   unsubAuth.push(db.collection("utilisateurs").doc(u.uid).onSnapshot(function(s){
     groupes=(s.exists&&s.data().groupes)?s.data().groupes:[];
+    groupesPrets=true;
     groupes.forEach(function(tid){
       if(groupNames[tid])return;
       db.collection("tontines").doc(tid).get().then(function(d){
@@ -242,7 +253,7 @@ auth.onAuthStateChanged(function(u){
       else if(groupes.length===1)openGroup(groupes[0]);
     }
     render();
-  },function(e){alert2("Lecture impossible : "+e.message)}));
+  },function(e){groupesPrets=true;render();alert2("Lecture impossible : "+e.message)}));
   render();
 });
 
@@ -269,6 +280,7 @@ function leaveGroup(){unsubGroupAll();gid=null;G=null;inscrits=[];sel=null;rende
 
 /* ---------- Liste des tontines ---------- */
 function groupesView(){
+  if(!groupesPrets)return '<div class="sub" style="margin-top:40px;text-align:center">Chargement de vos tontines…</div>';
   var h='<div class="top"><h1>Mes tontines</h1><button class="ghost" onclick="logout()">Se déconnecter</button></div>';
   h+='<div class="sub">Connectée : '+esc(me.email||"")+'</div>';
   if(!groupes.length)h+='<div class="card sub" style="margin-top:12px">Vous n’êtes dans aucune tontine pour l’instant.</div>';
