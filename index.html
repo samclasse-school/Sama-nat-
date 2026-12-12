@@ -570,7 +570,7 @@ function session(){
         return'<input type="checkbox" aria-label="'+esc(m.name)+' '+k+'" style="width:24px;height:24px;accent-color:var(--teal)" '+(d[k]?'checked':'')+' onchange="D['+m.id+'].'+k+'=this.checked;sumSess()">';
       }).join("")+'</div>';
     }).join("");
-    h+='<div id="sum" class="card" style="margin:12px 0 0"></div><button class="full" style="margin-top:10px" onclick="saveSess()">Enregistrer la séance</button><div class="note" style="margin-top:6px">Taxes : retard '+money(G.late)+' · absence '+money(G.absent)+'</div></div>';
+    h+='<div id="sum" class="card" style="margin:12px 0 0"></div><button class="full" style="margin-top:10px" onclick="saveSess()">Enregistrer la séance</button><div class="grid2" style="margin-top:12px"><div><label for="tr">Taxe de retard</label><input id="tr" type="number" min="0" value="'+G.late+'" onchange="setTaxe(\'late\',this.value)"></div><div><label for="ta">Taxe d’absence</label><input id="ta" type="number" min="0" value="'+G.absent+'" onchange="setTaxe(\'absent\',this.value)"></div></div><div class="note" style="margin-top:6px">Ces montants sont ceux de la prochaine séance enregistrée.</div></div>';
   }else{
     h+='<div class="note" style="margin-top:10px">Seules les officières peuvent enregistrer une séance.</div>';
   }
@@ -590,6 +590,13 @@ function calc(){
     if(!d.p)t+=G.absent;
   });
   return{c:c,t:t,u:u};
+}
+function setTaxe(k,v){
+  if(!isOff())return;
+  G[k]=Math.max(0,+v||0);
+  save();
+  sumSess();
+  alert2("Taxe enregistrée.");
 }
 function sumSess(){var r=calc(),e=document.getElementById("sum");if(e)e.innerHTML="Collecté : <b>"+money(r.c)+"</b><br>Taxes : <b>"+money(r.t)+"</b>"}
 function saveSess(){
@@ -621,10 +628,16 @@ function drawTab(){
   }else{
     h+='<div class="note" style="text-align:center;margin-top:10px">Seules les officières peuvent lancer le tirage.</div>';
   }
+  if(isOff()&&el.length){
+    h+='<div class="card" style="margin-top:10px"><b>🆘 Tour d’urgence</b><div class="sub">Donner le tour à une personne en situation d’urgence, sans tirage au sort.</div>'+
+    '<label for="ue">Personne</label><select id="ue">'+el.map(function(m){return'<option value="'+m.id+'">'+esc(m.name)+'</option>'}).join('')+'</select>'+
+    '<label for="ur">Raison (facultatif)</label><input id="ur" placeholder="Ex. maladie, décès…">'+
+    '<button class="full" style="margin-top:10px" onclick="tourUrgence()">Donner le tour</button></div>';
+  }
   h+='</div>'+undoUI()+'<h2>Tirages passés</h2>';
   if(!G.draws.length)h+='<div class="card sub">Aucun tirage pour l’instant.</div>';
   G.draws.slice().reverse().forEach(function(d){
-    h+='<div class="card row"><div class="who">'+av(G.members.filter(function(m){return m.id===d.id})[0]||{name:d.name},'')+'<div><b>'+esc(d.name)+'</b><div class="sub">'+fdate(d.date)+' · cycle '+d.cycle+'</div></div></div><b class="pos">'+money(d.amount)+'</b></div>';
+    h+='<div class="card row"><div class="who">'+av(G.members.filter(function(m){return m.id===d.id})[0]||{name:d.name},'')+'<div><b>'+esc(d.name)+'</b><div class="sub">'+fdate(d.date)+' · cycle '+d.cycle+(d.urgence?' · 🆘 Urgence'+(d.raison?' : '+esc(d.raison):''):'')+'</div></div></div><b class="pos">'+money(d.amount)+'</b></div>';
   });
   return h;
 }
@@ -644,6 +657,18 @@ function doDraw(){
       save();render();
     }
   },90);
+}
+function tourUrgence(){
+  if(!isOff())return;
+  var id=+g("ue");
+  var m=G.members.filter(function(x){return x.id===id})[0];
+  if(!m||m.got){alert2("Cette personne a déjà reçu le tour.");return}
+  if(!confirmed("urg"+id))return;
+  var a=pot(),raison=g("ur");
+  m.got={date:today(),amount:a};
+  G.draws.push({id:m.id,name:m.name,date:today(),amount:a,cycle:G.cycle,ts:Date.now(),urgence:true,raison:raison});
+  save();render();
+  alert2(m.name+" reçoit le tour d’urgence.");
 }
 function undoLeft(){var d=G.draws[G.draws.length-1];return d&&d.ts&&d.cycle===G.cycle?Math.ceil((d.ts+900000-Date.now())/60000):0}
 function undoOk(){
