@@ -13,7 +13,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Bricolage Grotesque",system-ui,sans-serif;padding-bottom:84px}
-main{max-width:560px;margin:0 auto;padding:16px}
+main{max-width:560px;margin:0 auto;padding:16px;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 h1{font-size:26px;margin:0;font-weight:800;letter-spacing:-.02em}
 h2{font-size:18px;margin:22px 0 10px;font-weight:600}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -68,7 +68,7 @@ nav button{flex:1;max-width:120px;background:transparent;color:var(--mute);paddi
 nav button[aria-current="true"]{color:var(--teal);box-shadow:inset 0 -3px 0 var(--gold);border-radius:0}
 </style>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0f5c5a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -106,6 +106,7 @@ var CARACT="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 var me=null, gid=null, G=null, inscrits=[], groupes=[], groupNames={};
 var tab="home", D={}, sel=null, drawing=false, drawShow="", confirmDraw=false, pend={};
 var showCreate=false, showJoin=false, scanning=false, scanStream=null;
+var tropLong=false;
 var unsubAuth=[], unsubGroup=[];
 
 /* ---------- Accessibilité ---------- */
@@ -185,6 +186,12 @@ function renderLogin(){
   '<div id="lerr" class="note" role="status" style="color:var(--bad);margin-top:8px;min-height:18px"></div></div></div>'+credit();
 }
 function loader(){
+  if(tropLong){
+    return '<div class="loader" role="alert"><div style="font-size:48px">⚠️</div>'+
+      '<div class="sub">Les données tardent à arriver. Vérifiez votre connexion.</div>'+
+      '<button onclick="openGroup(gid)">🔄 Réessayer</button>'+
+      '<button class="ghost" onclick="leaveGroup()">‹ Retour à mes tontines</button></div>';
+  }
   return '<div class="loader" role="status" aria-label="Chargement en cours">'+
     '<div class="paume" aria-hidden="true"><span class="piece"></span><span class="piece"></span><span class="piece"></span><span class="main"></span></div>'+
     '<div class="sub">Chargement de la tontine…</div>'+
@@ -192,7 +199,7 @@ function loader(){
     '</div>';
 }
 function credit(){
-  return '<div class="note" style="text-align:center;margin:28px 0 8px;line-height:1.6">Application élaborée par <b>Daouda Ndiaye</b><br>'+
+  return '<div class="note" style="text-align:center;margin:auto 0 8px;padding-top:28px;line-height:1.6">Application élaborée par <b>Daouda Ndiaye</b><br>'+
     '<a href="mailto:devemi40@gmail.com" style="color:var(--teal)">devemi40@gmail.com</a> · '+
     '<a href="tel:+221782313627" style="color:var(--teal)">+221 78 231 36 27</a></div>';
 }
@@ -240,6 +247,8 @@ function unsubGroupAll(){unsubGroup.forEach(function(f){f()});unsubGroup=[]}
 function openGroup(tid){
   unsubGroupAll();
   gid=tid;tab="home";sel=null;G=null;inscrits=[];
+  tropLong=false;
+  setTimeout(function(){if(gid===tid&&!G){tropLong=true;render()}},7000);
   unsubGroup.push(db.collection("tontines").doc(tid).onSnapshot(function(s){
     if(!s.exists){alert2("Ce groupe n’existe plus.");leaveGroup();return}
     G=s.data();
