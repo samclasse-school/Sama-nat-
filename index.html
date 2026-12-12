@@ -90,6 +90,187 @@ nav button[aria-current="true"]{color:var(--teal);box-shadow:inset 0 -3px 0 var(
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 
+<style>
+#pw,#ad{display:none;position:fixed;inset:0;overflow:auto;background:#f6f7f3;color:#17231f;font:15px/1.4 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:calc(24px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px))}
+#pw{z-index:3000}#ad{z-index:3001}
+#pw .bx,#ad .bx{max-width:420px;margin:4vh auto 0;background:#fff;border:1px solid #dfe4de;border-radius:16px;padding:20px}
+#ad .bx{max-width:640px}
+#pw h1,#ad h1{font-size:21px;font-weight:500;margin:0 0 4px;text-align:center}
+#ad h2{font-size:15px;margin:18px 0 8px}
+#pw .s,#ad .s{margin:0 0 14px;text-align:center;font-size:13px;opacity:.75}
+.pw-lgo{width:64px;height:64px;border-radius:16px;background:#0f5c5a;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 12px}
+.pw-pl{display:flex;gap:8px;margin:12px 0}
+.pw-pl button{flex:1;white-space:pre-line;font:inherit;font-weight:600;font-size:13px;border:1px solid #dfe4de;background:#fff;color:inherit;border-radius:12px;padding:10px 6px;cursor:pointer}
+.pw-pl button.on{background:#0f5c5a;border-color:#0f5c5a;color:#fff}
+.pw-go{display:block;width:100%;box-sizing:border-box;margin-top:12px;font:inherit;font-weight:600;text-align:center;text-decoration:none;border:0;border-radius:12px;padding:12px;background:#0f5c5a;color:#fff;cursor:pointer}
+.pw-go[disabled]{opacity:.5}
+.pw-go.w{background:#1dc8f2;color:#00263a}
+.pw-lk{display:block;margin:12px auto 0;background:none;border:0;font:inherit;font-size:13px;color:#0f5c5a;text-decoration:underline;cursor:pointer}
+.pw-er{min-height:20px;margin-top:10px;font-size:13px;color:#c0392b;text-align:center}.pw-er.ok{color:#1b8a4b}
+#pw label{display:block;font-size:12px;opacity:.75;margin:12px 0 3px}
+#pw input,#ad input,#ad select{width:100%;box-sizing:border-box;font:inherit;border:1px solid #dfe4de;border-radius:12px;padding:10px;background:#fff;color:#17231f;margin-top:6px}
+.ad-c{border:1px solid #dfe4de;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+.ad-c b{font-size:14px}.ad-c small{display:block;opacity:.75;word-break:break-all}
+.ad-b{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ad-b button{font:inherit;font-size:13px;font-weight:600;border:1px solid #0f5c5a;background:#0f5c5a;color:#fff;border-radius:10px;padding:7px 12px;cursor:pointer}
+.ad-b button.o{background:transparent;color:inherit;border-color:#dfe4de}
+#pwp{display:none;position:fixed;left:12px;right:12px;bottom:calc(132px + env(safe-area-inset-bottom,0px));z-index:2990;cursor:pointer;max-width:420px;margin:0 auto;background:#0f5c5a;color:#fff;font:13px/1.35 system-ui,sans-serif;text-align:center;padding:10px 14px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+@media (prefers-color-scheme:dark){#pw,#ad{background:#0f1715;color:#eef3ef}#pw .bx,#ad .bx{background:#18241f;border-color:#2a3a34}#pw input,#ad input,#ad select{background:#0f1715;color:#eef3ef;border-color:#2a3a34}.pw-pl button{background:#18241f;border-color:#2a3a34}.pw-pl button.on{background:#4cc2b8;border-color:#4cc2b8;color:#0f1715}.pw-go{background:#4cc2b8;color:#06201d}.pw-go.w{background:#1dc8f2;color:#00263a}.pw-lk{color:#4cc2b8}.ad-c{border-color:#2a3a34}.ad-b button{background:#4cc2b8;border-color:#4cc2b8;color:#06201d}.ad-b button.o{background:transparent;color:inherit;border-color:#2a3a34}}
+@media print{#pw,#ad,#pwp{display:none!important}}
+</style>
+<div id="pw"><div class="bx"><div class="pw-lgo">🔒</div><h1 id="pw_h">Abonnement</h1><p class="s" id="pw_p"></p>
+<div id="pw_pay" style="display:none">
+<div class="pw-pl"><button id="pw_1" type="button"></button><button id="pw_a" type="button"></button></div>
+<p id="pw_n" class="s" style="margin:0"></p>
+<a id="pw_w" class="pw-go w" target="_blank" rel="noopener">1. Payer (Wave / Orange Money)</a>
+<a id="pw_wa" class="pw-go" target="_blank" rel="noopener">2. Envoyer la preuve de paiement sur WhatsApp</a></div>
+<div id="pw_code" style="display:none">
+<label for="pw_c">3. Saisissez le code reçu après votre paiement</label><input id="pw_c" autocomplete="off" autocapitalize="characters" placeholder="SNM-XXXX-XXXX-XXXX">
+<button id="pw_ca" class="pw-go" type="button">Activer avec ce code</button></div>
+<div id="pw_e" class="pw-er"></div>
+<button id="pw_x" class="pw-lk" type="button" style="display:none">← Retour à l’application</button>
+<button id="pw_rf" class="pw-lk" type="button">Vérifier à nouveau</button>
+<button id="pw_out" class="pw-lk" type="button">Se déconnecter</button></div></div>
+<div id="pwp"></div>
+<div id="ad"><div class="bx"><h1>Administration</h1><p class="s">Abonnements Sama natë</p>
+<button id="ad_x" class="pw-lk" type="button">← Retour à l’application</button>
+<h2>Abonnés</h2><div id="ad_s"></div>
+<h2>Codes d’activation</h2>
+<div style="display:flex;gap:6px"><select id="ad_cp" style="flex:1"><option value="mensuel">Mensuel</option><option value="annuel">Annuel</option></select><input id="ad_n" type="number" min="1" max="20" value="5" style="width:80px"></div>
+<button id="ad_gen" class="pw-go" type="button">Générer les codes</button>
+<div id="ad_c" style="margin-top:10px"></div>
+<h2>Activation manuelle</h2>
+<input id="ad_u" autocomplete="off" placeholder="UID de l’utilisateur">
+<select id="ad_pl"><option value="mensuel">Mensuel</option><option value="annuel">Annuel</option></select>
+<button id="ad_go" class="pw-go" type="button">Activer</button>
+<div id="ad_e" class="pw-er"></div></div></div>
+<script>(function(){
+/* ====== ABONNEMENT (paiement Kopar Express : Wave / Orange Money) ====== */
+var PAY={
+admin:"GP3EAh5GnUWKEq8uGcaseGUiuzk1",
+contact:"221782313627",
+essai:5,
+grace:{avant:"2026-12-12T23:59:59Z",jusqu:"2026-12-28T23:59:59Z"},
+mensuel:{prix:"1 000 FCFA",montant:1000,lien:"https://koparexpress.com/apps/collectes/kuy7i1ik3r"},
+annuel:{prix:"9 000 FCFA",montant:9000,lien:"https://koparexpress.com/apps/collectes/kuy7i1ik3r"}
+};
+/* =============================================== */
+var V="10.12.2",db=null,user=null,plan="mensuel",seq=0,flash=null,manuel=false;
+function g(i){return document.getElementById(i)}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function fd(d){return d.toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}
+function lb(p){return p==="annuel"?"Annuel":"Mensuel"}
+function td(t){return t&&t.toDate?t.toDate():null}
+function ts(){return firebase.firestore.FieldValue.serverTimestamp()}
+function grace(){var G=PAY.grace,c=user&&user.metadata&&user.metadata.creationTime?new Date(user.metadata.creationTime):null,j=new Date(G.jusqu);return(c&&c.getTime()<new Date(G.avant).getTime()&&j.getTime()>Date.now())?j:null}
+function essai(){var c=user&&user.metadata&&user.metadata.creationTime?new Date(user.metadata.creationTime):null;if(!c)return null;var f=new Date(c.getTime()+PAY.essai*864e5);return f.getTime()>Date.now()?f:null}
+function bienvenue(){var k="sw_bv_"+user.uid;if(ck(k)||g("bvn"))return;ck(k,"1");var o=el("div");o.id="bvn";o.style.cssText="position:fixed;inset:0;z-index:2995;background:rgba(5,15,30,.65);display:flex;align-items:center;justify-content:center;padding:20px";var b=el("div");b.style.cssText="max-width:360px;background:#fff;color:#17231f;border-radius:16px;padding:22px;text-align:center;font:15px/1.5 system-ui,sans-serif";b.appendChild(el("h2",null,"Bienvenue sur Sama natë !"));b.appendChild(el("p",null,"Vous avez "+PAY.essai+" jours d’essai gratuit pour découvrir l’application."));var x=el("button","pw-go","Commencer");x.type="button";x.onclick=function(){o.remove()};b.appendChild(x);o.appendChild(b);document.body.appendChild(o)}
+function libre(){var f=essai(),gd=grace();if(gd&&(!f||gd>f)){var n=Math.ceil((gd.getTime()-Date.now())/864e5),m="Mode démo : "+n+" jour(s) gratuit(s) restant(s)";pill(null,m,true);return true}if(f){var j=Math.ceil((f.getTime()-Date.now())/864e5);var t="Mode démo : essai, "+j+" jour(s) restant(s)";pill(null,t,true);bienvenue();return true}return false}
+function ouvrir(){manuel=true;g("pw_x").style.display="block";show(true);view("gerer")}
+function fermer(){manuel=false;g("pw_x").style.display="none";show(false)}
+function apres(){if(window.__veutCode){window.__veutCode=false;ouvrir()}}
+function isAdmin(){return !!user&&user.uid===PAY.admin}
+function ck(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null}
+function load(u){return new Promise(function(res,rej){var x=document.createElement("script");x.src=u;x.crossOrigin="anonymous";x.onload=res;x.onerror=function(){rej(new Error("load"))};document.head.appendChild(x)})}
+function getDb(){if(db)return Promise.resolve(db);return(firebase.firestore?Promise.resolve():load("https://www.gstatic.com/firebasejs/"+V+"/firebase-firestore-compat.js")).then(function(){db=firebase.firestore();return db})}
+function show(on){g("pw").style.display=on?"block":"none"}
+function msg(id,t,ok){var m=g(id);m.textContent=t||"";m.className="pw-er"+(ok?" ok":"")}
+function addDur(b,p){var d=new Date(b.getTime());if(p==="annuel")d.setFullYear(d.getFullYear()+1);else d.setMonth(d.getMonth()+1);return d}
+function pill(fin,t,fixe){var p=g("pwp"),s=t;p.dataset.fixe=fixe?"1":"";if(document.body.classList)document.body.classList.toggle("demo",!!fixe);if(!s&&fin){var j=Math.ceil((fin.getTime()-Date.now())/864e5);if(j>7){p.style.display="none";return}s="Abonnement : "+j+" jour(s) restant(s) (fin le "+fd(fin)+")"}if(!s){p.style.display="none";return}p.textContent=s;if(fixe){var bt=el("span",null,"👉 S’abonner");bt.style.cssText="display:inline-block;white-space:nowrap;margin-left:8px;padding:3px 10px;border-radius:999px;background:#fff;color:#a31515;font-weight:700";p.appendChild(bt)}p.style.background=s.indexOf("Mode démo")===0?"#c62828":"";p.style.display="block"}
+g("pwp").onclick=function(){if(!this.dataset.fixe)this.style.display="none";if(user&&!isAdmin())ouvrir()};
+function setPlan(p){plan=p;g("pw_1").className=p==="mensuel"?"on":"";g("pw_a").className=p==="annuel"?"on":"";g("pw_n").textContent="Montant à saisir : "+PAY[p].prix;var l=PAY[p].lien;g("pw_w").href=l.indexOf("REMPLACER")===0?"#":l;var w=PAY.contact,dn=(user&&user.displayName)||"",i=dn.indexOf(" – "),nm=i<0?dn:dn.slice(0,i);g("pw_wa").href=w.indexOf("REMPLACER")===0?"#":"https://wa.me/"+w+"?text="+encodeURIComponent("Bonjour, j’ai payé l’abonnement Sama natë ("+lb(p)+", "+PAY[p].prix+").\nNom : "+nm+"\nE-mail : "+((user&&user.email)||"")+"\nJe joins la preuve de paiement.")}
+g("pw_1").textContent="Mensuel\n"+PAY.mensuel.prix;g("pw_a").textContent="Annuel\n"+PAY.annuel.prix;
+g("pw_1").onclick=function(){setPlan("mensuel")};g("pw_a").onclick=function(){setPlan("annuel")};
+g("pw_w").onclick=function(e){if(PAY[plan].lien.indexOf("REMPLACER")===0){e.preventDefault();msg("pw_e","Lien de paiement non configuré.")}else msg("pw_e","")};
+g("pw_wa").onclick=function(e){if(PAY.contact.indexOf("REMPLACER")===0){e.preventDefault();msg("pw_e","Numéro WhatsApp non configuré.")}else msg("pw_e","")};
+var T={loading:["Vérification…","Un instant, nous vérifions votre abonnement."],
+new:["Abonnement requis","Choisissez une formule et payez en saisissant exactement le montant. Envoyez ensuite la preuve de paiement sur WhatsApp : vous recevrez un code d’activation."],
+expire:["Abonnement expiré","Renouvelez votre abonnement pour continuer à utiliser l’application."],
+gerer:["S’abonner","Choisissez une formule, payez, envoyez la preuve sur WhatsApp, puis saisissez le code reçu. La durée s’ajoute à votre abonnement en cours."],
+fini:["Essai terminé","Vos "+PAY.essai+" jours d’essai sont terminés. Payez une formule, envoyez la preuve sur WhatsApp, puis saisissez le code reçu."],
+offline:["Connexion requise","Impossible de vérifier votre abonnement. Vérifiez votre connexion internet puis réessayez."]};
+function view(k,fin){var pay=k!=="loading";g("pw_code").style.display=pay?"block":"none";g("pw_h").textContent=T[k][0];g("pw_p").textContent=T[k][1]+(k==="expire"&&fin?" (fin le "+fd(fin)+")":"");g("pw_pay").style.display=pay?"block":"none";g("pw_rf").style.display=k==="loading"?"none":"block";msg("pw_e","");if(pay)setPlan(plan)}
+function check(){
+var id=++seq;
+manuel=false;g("pw_x").style.display="none";
+if(!user){show(false);pill(null);return}
+if(isAdmin()){window.__veutCode=false;show(false);pill(null);return}
+show(true);view("loading");
+getDb().then(function(d){return d.collection("abonnements").doc(user.uid).get()}).then(function(sn){
+if(id!==seq)return;
+var ab=sn.exists?sn.data():null,fin=ab?td(ab.fin):null;
+if(fin)ck("sw_fin_"+user.uid,String(fin.getTime()));
+if(fin&&fin.getTime()>Date.now()){show(false);pill(fin);if(flash){pill(null,flash);flash=null}apres();return}
+if(libre()){show(false);apres();return}
+window.__veutCode=false;pill(null);var c0=new Date(user.metadata&&user.metadata.creationTime||0);
+view(fin?"expire":c0>=new Date(PAY.grace.avant)?"fini":"new",fin)
+}).catch(function(){
+if(id!==seq)return;
+var c=+ck("sw_fin_"+user.uid)||0;
+if(c>Date.now()){show(false);pill(new Date(c));return}
+if(libre()){show(false);apres();return}
+view("offline")})}
+g("pw_rf").onclick=check;
+g("pw_x").onclick=fermer;
+g("pw_out").onclick=function(){firebase.auth().signOut()};
+/* ====== CODES D'ACTIVATION ====== */
+g("pw_ca").onclick=function(){
+var c=g("pw_c").value.trim().toUpperCase().replace(/\s+/g,"");
+if(!/^SN[MA]-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c)){msg("pw_e","Code invalide. Format : SNM-XXXX-XXXX-XXXX.");return}
+var pl=c.charAt(2)==="A"?"annuel":"mensuel",b=g("pw_ca");b.disabled=true;msg("pw_e","Vérification du code…",true);
+getDb().then(function(d){
+return d.collection("abonnements").doc(user.uid).get().then(function(sn){
+var base=new Date(),o=sn.exists?td(sn.data().fin):null;if(o&&o.getTime()>base.getTime())base=o;
+var f=addDur(base,pl),dn=user.displayName||"",i=dn.indexOf(" – "),bt=d.batch();
+bt.update(d.collection("codes_abo").doc(c),{utilise_par:user.uid,utilise_le:ts()});
+bt.set(d.collection("abonnements").doc(user.uid),{fin:firebase.firestore.Timestamp.fromDate(f),plan:pl,nom:dn||user.email||"",email:user.email||"",code:c,maj:ts()},{merge:true});
+return bt.commit().then(function(){return f})})
+}).then(function(f){g("pw_c").value="";flash="Abonnement activé jusqu’au "+fd(f);check()}).catch(function(e){msg("pw_e",e&&(e.code==="permission-denied"||e.code==="not-found")?"Code invalide ou déjà utilisé.":"Activation impossible ("+((e&&e.code)||"erreur")+"). Réessayez.")}).then(function(){b.disabled=false})};
+function genCode(pl){var A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",r=new Uint8Array(12),o="";crypto.getRandomValues(r);for(var i=0;i<12;i++){if(i%4===0)o+="-";o+=A.charAt(r[i]%32)}return"SN"+(pl==="annuel"?"A":"M")+o}
+/* ====== ADMINISTRATION ====== */
+g("ad_x").onclick=function(){g("ad").style.display="none"};
+function activate(uid,pl,info,del){
+return db.collection("abonnements").doc(uid).get().then(function(s){
+var base=new Date(),o=s.exists?td(s.data().fin):null;if(o&&o.getTime()>base.getTime())base=o;
+var f=addDur(base,pl),data={fin:firebase.firestore.Timestamp.fromDate(f),plan:pl,maj:ts()};
+if(info){data.nom=info.nom||"";data.email=info.email||"";data.ecole=info.ecole||""}
+var b=db.batch();b.set(db.collection("abonnements").doc(uid),data,{merge:true});
+return b.commit().then(function(){return f})})}
+function btn(t,fn,o){var b=el("button",o?"o":null,t);b.type="button";b.onclick=function(){b.disabled=true;Promise.resolve(fn()).then(function(){loadAd()}).catch(function(e){msg("ad_e","Erreur ("+((e&&e.code)||"inconnue")+").")})};return b}
+function loadAd(){
+msg("ad_e","");
+getDb().then(function(d){return Promise.all([d.collection("abonnements").get(),d.collection("codes_abo").get()])}).then(function(r){
+var S=g("ad_s");S.textContent="";
+var A=[];r[0].forEach(function(x){A.push({id:x.id,v:x.data()})});
+A.sort(function(a,b){var x=td(a.v.fin),y=td(b.v.fin);return (x?x.getTime():0)-(y?y.getTime():0)});
+if(!A.length)S.appendChild(el("p","s","Aucun abonné."));
+A.forEach(function(x){var v=x.v,c=el("div","ad-c"),f=td(v.fin),ex=f&&f.getTime()<Date.now();
+c.appendChild(el("b",null,v.nom||"(sans nom)"));c.appendChild(el("small",null,(v.email||"")+(v.ecole?" · "+v.ecole:"")+" · UID "+x.id));
+c.appendChild(el("div",null,(ex?"Expiré le ":"Actif jusqu’au ")+(f?fd(f):"?")));
+var bx=el("div","ad-b");
+bx.appendChild(btn("+1 mois",function(){return activate(x.id,"mensuel",null,false)}));
+bx.appendChild(btn("+1 an",function(){return activate(x.id,"annuel",null,false)}));
+bx.appendChild(btn("Retirer",function(){if(!confirm("Retirer cet abonnement ?"))return;return db.collection("abonnements").doc(x.id).delete()},1));
+c.appendChild(bx);S.appendChild(c)});
+var C=g("ad_c");C.textContent="";var K=[],NM={};r[1].forEach(function(x){K.push({id:x.id,v:x.data()})});A.forEach(function(x){NM[x.id]=x.v.nom||x.id});
+function tc(x){var d=td(x.v.utilise_le)||td(x.v.cree);return d?d.getTime():0}
+K.sort(function(a,b){return tc(b)-tc(a)});
+var lib=K.filter(function(x){return!x.v.utilise_par}),pri=K.filter(function(x){return x.v.utilise_par});
+C.appendChild(el("b",null,"Disponibles ("+lib.length+")"));
+lib.forEach(function(x){var c=el("div","ad-c"),bx=el("div","ad-b"),cp=el("button",null,"Copier");cp.type="button";
+cp.onclick=function(){try{navigator.clipboard.writeText(x.id).then(function(){cp.textContent="Copié ✓"},function(){cp.textContent=x.id})}catch(e){cp.textContent=x.id}};
+c.appendChild(el("b",null,x.id));c.appendChild(el("small",null,lb(x.v.plan)+" · "+(PAY[x.v.plan]||PAY.mensuel).prix));
+bx.appendChild(cp);bx.appendChild(btn("Supprimer",function(){return db.collection("codes_abo").doc(x.id).delete()},1));c.appendChild(bx);C.appendChild(c)});
+var h=el("b",null,"Utilisés ("+pri.length+")");h.style.display="block";h.style.marginTop="12px";C.appendChild(h);
+pri.forEach(function(x){var c=el("div","ad-c"),d=td(x.v.utilise_le);c.appendChild(el("small",null,x.id+" · "+(NM[x.v.utilise_par]||x.v.utilise_par)+(d?" · "+fd(d):"")));C.appendChild(c)})
+}).catch(function(e){msg("ad_e","Lecture impossible ("+((e&&e.code)||"erreur")+"). Vérifiez les règles Firestore.")})}
+g("ad_gen").onclick=function(){var n=Math.min(20,Math.max(1,parseInt(g("ad_n").value,10)||1)),pl=g("ad_cp").value,b=g("ad_gen");b.disabled=true;
+getDb().then(function(d){var bt=d.batch();for(var i=0;i<n;i++)bt.set(d.collection("codes_abo").doc(genCode(pl)),{plan:pl,utilise_par:null,cree:ts()});return bt.commit()}).then(function(){loadAd();msg("ad_e",n+" code(s) généré(s).",true)}).catch(function(e){msg("ad_e","Erreur ("+((e&&e.code)||"inconnue")+").")}).then(function(){b.disabled=false})};
+g("ad_go").onclick=function(){var u=g("ad_u").value.trim();if(!u){msg("ad_e","Entrez l’UID de l’utilisateur.");return}
+var b=g("ad_go");b.disabled=true;
+getDb().then(function(){return activate(u,g("ad_pl").value,null,false)}).then(function(f){g("ad_u").value="";loadAd();msg("ad_e","Activé jusqu’au "+fd(f)+".",true)}).catch(function(e){msg("ad_e","Erreur ("+((e&&e.code)||"inconnue")+").")}).then(function(){b.disabled=false})};
+window.SUB={set:function(u){user=u||null;check()},open:ouvrir,admin:function(){g("ad").style.display="block";loadAd()},isAdmin:isAdmin};
+})();</script>
 <script>
 firebase.initializeApp({
   apiKey: "AIzaSyB5dOjhFZ1VjO9xCtwTp5pboAaSkxguBGk",
@@ -246,6 +427,7 @@ function logout(){auth.signOut()}
 /* ---------- Écoute des données ---------- */
 auth.onAuthStateChanged(function(u){
   me=u;
+  if(window.SUB)window.SUB.set(u);
   unsubAuth.forEach(function(f){f()});unsubAuth=[];
   unsubGroupAll();
   groupes=[];gid=null;G=null;inscrits=[];autoDone=false;groupesPrets=false;
@@ -296,6 +478,7 @@ function groupesView(){
   if(!groupesPrets)return '<div class="sub" style="margin-top:40px;text-align:center">Chargement de vos tontines…</div>';
   var h='<div class="top"><h1>Mes tontines</h1><button class="ghost" onclick="logout()">Se déconnecter</button></div>';
   h+='<div class="sub">Connectée : '+esc(me.email||"")+'</div>';
+  h+='<div style="margin:8px 0">'+(window.SUB&&window.SUB.isAdmin()?'<button class="ghost" onclick="SUB.admin()">🛠 Administration</button>':'<button class="ghost" onclick="SUB.open()">🔑 Abonnement / code</button>')+'</div>';
   if(!groupes.length)h+='<div class="card sub" style="margin-top:12px">Vous n’êtes dans aucune tontine pour l’instant.</div>';
   groupes.forEach(function(tid){
     h+='<div class="card row"><b>'+esc(groupNames[tid]||"Tontine")+'</b><button onclick="openGroup(\''+tid+'\')">Ouvrir</button></div>';

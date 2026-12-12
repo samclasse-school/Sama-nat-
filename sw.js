@@ -1,4 +1,4 @@
-const CACHE = 'tontine-v1';
+const CACHE = 'tontine-v2';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
