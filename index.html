@@ -181,6 +181,7 @@ function renderLogin(){
   '<label class="switch" style="margin-top:8px"><input type="checkbox" onchange="togglePwd(this.checked)" style="width:22px;height:22px;accent-color:var(--teal)"> Afficher le mot de passe</label>'+
   '<button class="full" style="margin-top:12px" onclick="login()">Se connecter</button>'+
   '<button class="ghost full" style="margin-top:8px" onclick="signup()">Créer un compte</button>'+
+  '<button class="ghost full" style="margin-top:8px;border:0" onclick="oubli()">🔁 Mot de passe oublié ?</button>'+
   '<div id="lerr" class="note" role="status" style="color:var(--bad);margin-top:8px;min-height:18px"></div></div></div>';
 }
 function loader(){
@@ -199,6 +200,18 @@ function credit(){
   return '<div class="note" style="text-align:center;margin:auto 0 8px;padding-top:28px;line-height:1.6">Application élaborée par <b>Daouda Ndiaye</b><br>'+
     '<a href="mailto:devemi40@gmail.com" style="color:var(--teal)">devemi40@gmail.com</a> · '+
     '<a href="tel:+221782313627" style="color:var(--teal)">+221 78 231 36 27</a></div>';
+}
+function oubli(){
+  var e=g("le"),err=document.getElementById("lerr");
+  if(!e){err.style.color="var(--bad)";err.textContent="Saisissez d’abord votre adresse e-mail.";return}
+  err.style.color="var(--ink)";err.textContent="Envoi en cours…";
+  auth.sendPasswordResetEmail(e).then(function(){
+    err.style.color="var(--ok)";
+    err.textContent="Un e-mail de réinitialisation a été envoyé à "+e+". Ouvrez-le depuis ce téléphone ou un autre, et choisissez un nouveau mot de passe.";
+  }).catch(function(x){
+    err.style.color="var(--bad)";
+    err.textContent=x.code==="auth/user-not-found"?"Aucun compte à cette adresse.":"Envoi impossible : "+x.message;
+  });
 }
 function togglePwd(visible){
   var p=document.getElementById("lp");
