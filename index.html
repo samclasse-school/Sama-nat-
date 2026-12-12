@@ -400,10 +400,26 @@ function lierMembre(id,uid){
   if(uid)m.uid=uid;else delete m.uid;
   save();render();
 }
+/* Nom comparable : sans accents, sans majuscules, espaces normalisés */
+function norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
+/* Relie chaque compte inscrit à sa fiche : par le prénom si une seule fiche libre correspond,
+   sinon crée la fiche. Les fiches retirées par le bureau ne sont pas recréées. */
+function autoLier(){
+  if(!isOff()||!G||!inscrits.length)return;
+  var ch=false;
+  G.retires=G.retires||[];
+  inscrits.forEach(function(i){
+    if(G.members.some(function(m){return m.uid===i.uid}))return;
+    var cand=G.members.filter(function(m){return !m.uid&&norm(m.name)===norm(i.name)});
+    if(cand.length===1){cand[0].uid=i.uid;ch=true}
+    else if(!cand.length&&G.retires.indexOf(i.uid)<0){G.members.push({id:G.nid++,name:i.name,got:null,uid:i.uid});ch=true}
+  });
+  if(ch)save();
+}
 function accueilMembre(){
   var f=maFiche();
   var h='<div class="top"><div><h1>'+esc(G.name)+'</h1>'+periodeLigne()+joursLigne()+'</div></div>';
-  if(!f)return h+'<div class="card" style="margin-top:12px"><b>Votre fiche n’est pas encore reliée à votre compte.</b><div class="sub" style="margin-top:6px">La présidente, la trésorière ou la secrétaire doit la relier à votre nom dans l’onglet Membres.</div></div>';
+  if(!f)return h+'<div class="card" style="margin-top:12px"><b>Votre fiche n’est pas encore reliée à votre compte.</b><div class="sub" style="margin-top:6px">Elle se relie automatiquement dès que la présidente, la trésorière ou la secrétaire ouvre la tontine.</div></div>';
   h+='<div class="card tcard" style="margin-top:12px"><div class="who">'+av(f,'lg')+'<div><b>'+esc(f.name)+'</b><div style="margin-top:6px">'+
     (f.got?'<span class="tag got">A reçu '+money(f.got.amount)+' le '+fdate(f.got.date)+'</span>':'<span class="tag wait">En attente de votre tour</span>')+
     '</div></div></div></div>';
@@ -411,7 +427,7 @@ function accueilMembre(){
 }
 function espaceMembre(){
   var f=maFiche();
-  if(!f)return '<h1>Mon espace</h1><div class="card" style="margin-top:12px"><b>Votre fiche n’est pas encore reliée à votre compte.</b><div class="sub" style="margin-top:6px">Demandez à la présidente, à la trésorière ou à la secrétaire de la relier à votre nom.</div></div>';
+  if(!f)return '<h1>Mon espace</h1><div class="card" style="margin-top:12px"><b>Votre fiche n’est pas encore reliée à votre compte.</b><div class="sub" style="margin-top:6px">Elle se relie automatiquement dès que la présidente, la trésorière ou la secrétaire ouvre la tontine.</div></div>';
   return detail(f,true);
 }
 /* Tableau de synthèse du groupe : visible par tous (membres et bureau) */
@@ -583,12 +599,14 @@ function openGroup(tid){
     if(!s.exists){alert2("Ce groupe n’existe plus.");leaveGroup();return}
     G=s.data();
     G.members=G.members||[];G.sessions=G.sessions||[];G.draws=G.draws||[];
+    autoLier();
     render();
   },function(e){
     if(e&&e.code==="permission-denied"&&window.SUB&&!SUB.pret()){SUB.ready().then(function(){if(gid===tid)openGroup(tid)});return}
     alert2(e&&e.code==="permission-denied"?"Accès suspendu : l’abonnement du bureau doit être renouvelé. Si vous êtes du bureau, ouvrez « 🔑 Abonnement / code ».":"Accès refusé à ce groupe : "+e.message);leaveGroup()}));
   unsubGroup.push(db.collection("tontines").doc(tid).collection("inscrits").onSnapshot(function(snap){
     inscrits=snap.docs.map(function(d){return Object.assign({uid:d.id},d.data())});
+    autoLier();
     render();
   },function(){}));
 }
@@ -923,6 +941,8 @@ function addMember(){
 function rmMember(id){
   if(!isOff())return;
   if(!confirmed("rm"+id))return;
+  var rm=G.members.filter(function(m){return m.id===id})[0];
+  if(rm&&rm.uid)G.retires=(G.retires||[]).concat([rm.uid]);
   G.members=G.members.filter(function(m){return m.id!==id});sel=null;save();render();
 }
 function setPhoto(id,inp){
