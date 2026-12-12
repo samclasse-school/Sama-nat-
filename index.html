@@ -93,6 +93,13 @@ nav button[aria-current="true"]{color:var(--teal);font-weight:700;box-shadow:ins
 .hdr{background:var(--teal);color:var(--onteal);padding:8px 12px;border-radius:16px}
 .hdr .ghost{color:var(--onteal);border-color:rgba(255,255,255,.55)}
 .hdr .switch{color:var(--onteal);opacity:.9}
+.synt{width:100%;min-width:600px;border-collapse:collapse;font-size:14px}
+.synt th,.synt td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+.synt th{color:var(--mute);font-weight:600;font-size:12px}
+.synt th:not(:first-child),.synt td:not(:first-child){text-align:center}
+.synt th:last-child,.synt td:last-child{text-align:left}
+.synt tr.stot td{background:var(--line);font-weight:700}
+.synt tr.gtot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -373,6 +380,86 @@ function role(){
   return null;
 }
 function isOff(){return !!role()}
+
+/* ---------- Vue membre (non officière) ---------- */
+/* La fiche du membre connecté : celle reliée à son compte (champ uid) */
+function maFiche(){
+  if(!G||!me)return null;
+  return (G.members||[]).filter(function(m){return m.uid===me.uid})[0]||null;
+}
+/* Sélecteur, côté officières, pour relier une fiche à un compte */
+function linkSel(m){
+  return '<div><select aria-label="Compte lié à '+esc(m.name)+'" style="width:auto;max-width:150px;font-size:12px;padding:4px 6px;margin-top:4px" onchange="lierMembre('+m.id+',this.value)"><option value="">Compte : aucun</option>'+
+    inscrits.map(function(i){return'<option value="'+i.uid+'"'+(m.uid===i.uid?' selected':'')+'>'+esc(i.name)+'</option>'}).join('')+'</select></div>';
+}
+function lierMembre(id,uid){
+  if(!isOff())return;
+  if(uid)G.members.forEach(function(m){if(m.uid===uid)delete m.uid});
+  var m=G.members.filter(function(x){return x.id===id})[0];
+  if(!m)return;
+  if(uid)m.uid=uid;else delete m.uid;
+  save();render();
+}
+function accueilMembre(){
+  var f=maFiche();
+  var h='<div class="top"><div><h1>'+esc(G.name)+'</h1>'+periodeLigne()+joursLigne()+'</div></div>';
+  if(!f)return h+'<div class="card" style="margin-top:12px"><b>Votre fiche n’est pas encore reliée à votre compte.</b><div class="sub" style="margin-top:6px">La présidente, la trésorière ou la secrétaire doit la relier à votre nom dans l’onglet Membres.</div></div>';
+  h+='<div class="card tcard" style="margin-top:12px"><div class="who">'+av(f,'lg')+'<div><b>'+esc(f.name)+'</b><div style="margin-top:6px">'+
+    (f.got?'<span class="tag got">A reçu '+money(f.got.amount)+' le '+fdate(f.got.date)+'</span>':'<span class="tag wait">En attente de votre tour</span>')+
+    '</div></div></div></div>';
+  return h;
+}
+function espaceMembre(){
+  var f=maFiche();
+  if(!f)return '<h1>Mon espace</h1><div class="card" style="margin-top:12px"><b>Votre fiche n’est pas encore reliée à votre compte.</b><div class="sub" style="margin-top:6px">Demandez à la présidente, à la trésorière ou à la secrétaire de la relier à votre nom.</div></div>';
+  return detail(f,true);
+}
+/* Tableau de synthèse du groupe : visible par tous (membres et bureau) */
+function moisLabel(mk){
+  return 'Total '+new Date(mk+'-15T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+}
+function tableauGroupe(){
+  var dates={};
+  G.sessions.forEach(function(s){dates[s.date]=1});
+  G.draws.forEach(function(d){dates[d.date]=1});
+  var ds=Object.keys(dates).sort();
+  if(!ds.length)return '<div class="card sub" style="margin-top:12px">Aucune séance ni tirage pour l’instant.</div>';
+  function vide(){return{pr:0,n:0,col:0,ln:0,lta:0,tx:0,gain:0}}
+  function add(a,b){for(var k in b)a[k]+=b[k];return a}
+  function cellules(a){
+    return '<td>'+(a.n?a.pr+' / '+a.n:'–')+'</td>'+
+      '<td>'+(a.n?money(a.col):'–')+'</td>'+
+      '<td>'+(a.ln?a.ln+' · '+money(a.lta):'–')+'</td>'+
+      '<td>'+(a.n?money(a.tx):'–')+'</td>';
+  }
+  function ligne(lbl,a,gagn){return '<tr><td>'+lbl+'</td>'+cellules(a)+'<td>'+gagn+'</td></tr>'}
+  function sous(lbl,a){return '<tr class="stot"><td>'+esc(lbl)+'</td>'+cellules(a)+'<td>Versé : '+money(a.gain)+'</td></tr>'}
+  var rows='',M=vide(),T=vide(),mois=null;
+  ds.forEach(function(dt){
+    var mk=dt.slice(0,7);
+    if(mois!==null&&mk!==mois){rows+=sous(moisLabel(mois),M);M=vide()}
+    mois=mk;
+    var a=vide();
+    G.sessions.filter(function(s){return s.date===dt}).forEach(function(s){
+      var nl=(s.late||[]).length;
+      add(a,{pr:s.present.length,n:G.members.length,col:s.collected||0,ln:nl,
+        lta:nl*(s.la!=null?s.la:G.late),tx:s.tax||0,gain:0});
+    });
+    var dr=G.draws.filter(function(d){return d.date===dt});
+    dr.forEach(function(d){a.gain+=Number(d.amount)||0});
+    var gagn=dr.map(function(d){return '<b>'+esc(d.name)+'</b> · '+money(d.amount)+(d.urgence?' 🆘':'')}).join('<br>')||'–';
+    rows+=ligne(fdate(dt),a,gagn);
+    add(M,a);add(T,a);
+  });
+  if(mois!==null)rows+=sous(moisLabel(mois),M);
+  rows+='<tr class="gtot"><td>Total de la tontine</td>'+cellules(T)+'<td>Versé : '+money(T.gain)+'</td></tr>';
+  return '<div class="card" style="margin-top:12px;overflow-x:auto"><table class="synt">'+
+    '<thead><tr><th>Date</th><th>Présence</th><th>Collecté</th><th>Retard</th><th>Taxes</th><th>Gagnant·e du tirage</th></tr></thead>'+
+    '<tbody>'+rows+'</tbody></table></div>';
+}
+function cotisationsMembre(){
+  return '<h1>Synthèse de la tontine</h1><div class="sub">Séances, cotisations, taxes et gagnant·e·s</div>'+tableauGroupe();
+}
 function nomDe(uid){var i=inscrits.filter(function(x){return x.uid===uid})[0];return i?i.name:"(inconnue)"}
 function offList(){return [G.president,G.tresoriere,G.secretaire].filter(Boolean)}
 
@@ -692,6 +779,7 @@ function stopScan(){
 
 /* ---------- Accueil du groupe ---------- */
 function home(){
+  if(!isOff())return accueilMembre();
   var n=G.members.length,got=G.members.filter(function(m){return m.got}).length,pct=n?Math.round(got*100/n):0;
   var h='<div class="top"><div><h1>'+esc(G.name)+'</h1><div class="sub">'+n+' membres · '+money(G.amount)+' · '+esc(G.freq)+'</div>'+periodeLigne()+joursLigne()+'</div></div>';
   h+='<div class="pot"><div>💰 Cagnotte du prochain tirage</div><div class="big">'+money(pot())+'</div><div style="margin-top:6px">Cycle '+G.cycle+' · '+got+' sur '+n+' ont reçu</div></div>';
@@ -814,10 +902,11 @@ function quitter(){
 /* ---------- Membres (fiches) ---------- */
 function openM(id){sel=id;tab="members";render();window.scrollTo(0,0)}
 function members(){
+  if(!isOff())return espaceMembre();
   if(sel){var sm=G.members.filter(function(m){return m.id===sel})[0];if(sm)return detail(sm);sel=null}
   var h='<h1>Membres</h1><div class="sub">Qui a reçu, qui attend</div><input id="ms" type="search" placeholder="🔍 Rechercher un membre…" style="margin-top:10px" oninput="filtreM(this.value)"><div class="card" id="ml" style="margin-top:12px">';
   h+=G.members.map(function(m){var a=att(m);
-    return'<div class="row"><button class="lnk who" onclick="openM('+m.id+')">'+av(m,m.got?'got':'')+'<span><b>'+esc(m.name)+'</b><span class="sub" style="display:block">Cotisé : '+money(paidBy(m))+(a===null?'':' · Présence '+a+' %')+'</span><span class="sub" style="display:block">Touche pour voir le détail ›</span></span></button><div style="text-align:right">'+(m.got?'<span class="tag got">A reçu</span><div class="note">'+fdate(m.got.date)+'</div>':'<span class="tag">En attente</span>')+(isOff()&&!m.got?'<div><button class="ghost" style="padding:4px 8px;margin-top:4px;font-size:12px" onclick="rmMember('+m.id+')">Retirer</button></div>':'')+'</div></div>';
+    return'<div class="row"><button class="lnk who" onclick="openM('+m.id+')">'+av(m,m.got?'got':'')+'<span><b>'+esc(m.name)+'</b><span class="sub" style="display:block">Cotisé : '+money(paidBy(m))+(a===null?'':' · Présence '+a+' %')+'</span><span class="sub" style="display:block">Touche pour voir le détail ›</span></span></button><div style="text-align:right">'+(m.got?'<span class="tag got">A reçu</span><div class="note">'+fdate(m.got.date)+'</div>':'<span class="tag">En attente</span>')+(isOff()?linkSel(m):'')+(isOff()&&!m.got?'<div><button class="ghost" style="padding:4px 8px;margin-top:4px;font-size:12px" onclick="rmMember('+m.id+')">Retirer</button></div>':'')+'</div></div>';
   }).join("")||'<div class="sub">Aucune fiche de membre pour l’instant.</div>';
   h+='</div>';
   if(isOff())h+='<div class="card"><label for="nm">Ajouter une membre</label><input id="nm" placeholder="Prénom"><label for="np">Photo</label><input id="np" type="file" accept="image/*"><button class="full" style="margin-top:12px" onclick="addMember()">Ajouter</button></div>';
@@ -840,7 +929,7 @@ function setPhoto(id,inp){
   var f=inp.files[0];if(!f||!isOff())return;
   resize(f,function(u){if(!u)return;G.members.forEach(function(m){if(m.id===id)m.photo=u});save();render()});
 }
-function detail(m){
+function detail(m,membre){
   var n=G.sessions.length,pr=0,ab=[],lt=0,un=0,tx=0,pd=0,rows="";
   G.sessions.forEach(function(s){
     var p=s.present.indexOf(m.id)>-1,c=s.paid.indexOf(m.id)>-1,l=(s.late||[]).indexOf(m.id)>-1,
@@ -851,18 +940,19 @@ function detail(m){
     tx+=t;
     rows='<div class="row"><div><b>'+fdate(s.date)+'</b><div class="sub">'+(p?'✅ Présente':'❌ Absente')+' · '+(c?'✅ A payé':'⚠️ N’a pas payé')+(l?' · ⏰ En retard':'')+'</div></div><b class="'+(t?'neg':'')+'">'+(t?'+'+money(t):'')+'</b></div>'+rows;
   });
-  var h='<button class="ghost" onclick="sel=null;render()">‹ Retour</button>';
+  var h=membre?'':'<button class="ghost" onclick="sel=null;render()">‹ Retour</button>';
   h+='<div class="card" style="text-align:center;margin-top:12px">'+av(m,'lg'+(m.got?' got':''))+'<h1 style="margin-top:8px">'+esc(m.name)+'</h1>'+
     '<div style="margin-top:6px">'+(m.got?'<span class="tag got">A reçu '+money(m.got.amount)+' le '+fdate(m.got.date)+'</span>':'<span class="tag wait">En attente du tirage</span>')+'</div>'+
     (isOff()?'<label class="pbtn" style="margin-top:10px">📷 Changer la photo<input type="file" accept="image/*" onchange="setPhoto('+m.id+',this)"></label>':'')+'</div>';
   h+='<div class="stats"><div class="card"><span class="sub">Somme cotisée</span><b>'+money(pd)+'</b></div><div class="card"><span class="sub">Taxes imposées</span><b class="'+(tx?'neg':'')+'">'+money(tx)+'</b></div><div class="card"><span class="sub">Présences</span><b>'+pr+' / '+n+'</b></div><div class="card"><span class="sub">Absences</span><b>'+ab.length+'</b></div><div class="card"><span class="sub">Retards de paiement</span><b>'+lt+'</b></div><div class="card"><span class="sub">Séances sans cotisation</span><b>'+un+'</b></div></div>';
   h+='<div class="card" style="margin-top:10px"><span class="sub">Jours d’absence</span><div>'+(ab.length?ab.join(', '):'Aucune absence')+'</div></div>';
-  h+='<h2>Historique de '+esc(m.name)+'</h2><div class="card">'+(rows||'<div class="sub">Aucune séance enregistrée.</div>')+'</div>';
+  if(!membre)h+='<h2>Historique de '+esc(m.name)+'</h2><div class="card">'+(rows||'<div class="sub">Aucune séance enregistrée.</div>')+'</div>';
   return h;
 }
 
 /* ---------- Séances ---------- */
 function session(){
+  if(!isOff())return cotisationsMembre();
   var h='<h1>Séances</h1><div class="sub">Cotisations, présences et taxes</div>';
   if(isOff()){
     if(!D.date)D.date=prochaineSeance()||today();
@@ -878,6 +968,7 @@ function session(){
   }else{
     h+='<div class="note" style="margin-top:10px">Seules les officières peuvent enregistrer une séance.</div>';
   }
+  h+='<h2>Synthèse de la tontine</h2>'+tableauGroupe();
   h+='<h2>Historique</h2>';
   if(!G.sessions.length)h+='<div class="card sub">Aucune séance enregistrée pour l’instant.</div>';
   G.sessions.slice().reverse().forEach(function(s){
@@ -1052,9 +1143,13 @@ function render(){
   var bar='<div class="top hdr" style="margin-bottom:8px"><button class="ghost" onclick="leaveGroup()">‹ Mes tontines</button><span class="switch">'+
     (r?esc(ROLES[r])+' (modification)':'Consultation seulement')+'</span></div>'+
     '<div id="toast" class="note" role="status" style="min-height:18px;color:var(--bad)"></div>';
+  if(!isOff()&&tab==="draw")tab="home";
   var v={home:home,members:members,session:session,draw:drawTab}[tab]();
   app.innerHTML=bar+v;
-  nav.innerHTML=[["home","🏠","Accueil"],["members","👥","Membres"],["session","📝","Séances"],["draw","🎲","Tirage"]].map(function(t){
+  var menu=isOff()
+    ?[["home","🏠","Accueil"],["members","👥","Membres"],["session","📝","Séances"],["draw","🎲","Tirage"]]
+    :[["home","🏠","Accueil"],["members","👤","Mon espace"],["session","📝","Cotisations"]];
+  nav.innerHTML=menu.map(function(t){
     return'<button onclick="go(\''+t[0]+'\')" aria-current="'+(tab===t[0])+'"><span class="ic">'+t[1]+'</span><span>'+t[2]+'</span></button>';
   }).join("");
   if(tab==="session")sumSess();
